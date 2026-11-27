@@ -32,14 +32,19 @@ inline float unit(uint32_t seed, uint32_t idx)
 class Layers {
 public:
     // factor(car index, session seed) -> grip factor for that AI car (1 = leave it alone). Called on the flow thread.
-    Layers(const char *tag, std::function<float(uint32_t, uint32_t)> factor) : tag_(tag), factor_(std::move(factor)) {}
+    // field / lo / hi (0.3.0 of AI Driver Behaviour): any live AI field with a scale layer, factor clamped to lo .. hi.
+    Layers(const char *tag, std::function<float(uint32_t, uint32_t)> factor, const char *field = "ai.grip_scale", float lo = 0.8f,
+           float hi = 1.2f)
+        : tag_(tag), field_(field), lo_(lo), hi_(hi), factor_(std::move(factor))
+    {
+    }
 
     void start()
     {
         auto r1 = swofty::events::on("session.start").after(
             [this](std::span<const std::byte>, const swofty::events::Context &) { new_session_ = true; });
         auto r2 = swofty::events::on_frame(&Layers::frame_entry, this);
-        swofty::log("[%s] grip layers: session.start %s, frame callback %s", tag_, swofty::events::name(r1),
+        swofty::log("[%s] live layers (%s): session.start %s, frame callback %s", tag_, field_, swofty::events::name(r1),
                     swofty::events::name(r2));
     }
 
@@ -71,7 +76,7 @@ private:
         if (!live::available()) {
             if (!missing_logged_) {
                 missing_logged_ = true;
-                swofty::log("[%s] grip: the live car operations are not available (needs Swofty Launcher 1.7 and this game build)",
+                swofty::log("[%s] live: the live car operations are not available (needs Swofty Launcher 1.7 and this game build)",
                             tag_);
             }
             return;
@@ -86,7 +91,7 @@ private:
         int made = 0;
         float lo = 9, hi = 0;
         for (auto &[idx, car] : ai) {
-            float f = std::clamp(factor_(idx, seed_), 0.8f, 1.2f);
+            float f = std::clamp(factor_(idx, seed_), lo_, hi_);
             auto it = cars_.find(idx);
             bool none = std::fabs(f - 1.0f) < 1e-6f;
             if (it != cars_.end() && !none && std::fabs(it->second.factor - f) < 1e-6f)
@@ -95,12 +100,12 @@ private:
                 cars_.erase(it);
             if (none)
                 continue;
-            live::Layer l = live::Layer::scale(live::Cars::car(*car), "ai.grip_scale", f);
+            live::Layer l = live::Layer::scale(live::Cars::car(*car), field_, f);
             if (!l.ok()) {
                 swofty::Result r = l.result();
                 if (r == swofty::Result::unavailable || r == swofty::Result::invalid) {
                     refused_ = true;
-                    swofty::log("[%s] grip: the core refused the field ai.grip_scale (%s): not used", tag_, swofty::result_name(r));
+                    swofty::log("[%s] the core refused the field %s (%s): not used", tag_, field_, swofty::result_name(r));
                     return;
                 }
                 continue;                          // late (the game is rebuilding): tried again next second
@@ -109,15 +114,16 @@ private:
             made++, lo = std::min(lo, f), hi = std::max(hi, f);
         }
         if (made)
-            swofty::log("[%s] grip: %d AI car(s) set, factor %.3f to %.3f", tag_, made, lo, hi);
+            swofty::log("[%s] %s: %d AI car(s) set, factor %.3f to %.3f", tag_, field_, made, lo, hi);
         was_set_ = was_set_ || made;
         if (cars_.empty() && was_set_) {
             was_set_ = false;
-            swofty::log("[%s] grip: back to the game's", tag_);
+            swofty::log("[%s] %s: back to the game's", tag_, field_);
         }
     }
 
-    const char *tag_;
+    const char *tag_, *field_;
+    float lo_, hi_;
     std::function<float(uint32_t, uint32_t)> factor_;
     std::map<uint32_t, Car> cars_;
     uint32_t seed_ = std::random_device{}();

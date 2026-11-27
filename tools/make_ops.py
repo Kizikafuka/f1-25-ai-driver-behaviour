@@ -107,7 +107,7 @@ for i in range(int(val("entrants.drivers._driver_instancecount_") or 0)):
 # Steering correction: the AI's steering PID (stock e.g. P -2 / I -1 / D -0.5) straightens the car at once after a push.
 # Lower gains = it catches slides late. The output smoothing (stock 0.3 s) stays the game's: until 0.1.9 it was slowed
 # too (up to 1.2 s), which made the AI steer late in every corner and hit the inside barriers at Monaco.
-STEER = {"75": 0.75, "50": 0.5}   # 25 % was removed in 0.1.12: too weak to hold the line at Monaco
+STEER = {"75": 0.75, "50": 0.5, "25": 0.25}   # 25 %: removed in 0.1.12 (Monaco), back in 0.4.4 on request (smoothest)
 PID = "ai_vehicle_config.steering_pid_settings."
 # AI traction control: traction_control.grip_atc_strength curve (stock ~0.53 on F1 cars); lower = more wheelspin.
 ATC = {"half": 0.5, "off": 0.0}

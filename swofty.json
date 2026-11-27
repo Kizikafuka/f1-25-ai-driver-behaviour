@@ -2,9 +2,9 @@
   "schema_version": 1,
   "id": "kizi.ai-driver-behaviour",
   "name": "AI Driver Behaviour",
-  "version": "0.2.0",
+  "version": "0.4.4",
   "author": "Kizi",
-  "description": "How AI drivers race and drive: gap to other cars, making room, how often they spin, how fast they react to slides and hits, damaged driving. Every driver can race differently. Experimental.",
+  "description": "How AI drivers race and drive: racing intensity, calmer on street circuits, a style per driver, how often they spin, reactions to slides and hits, damaged and broken cars. Works with Driver Momentum. Experimental.",
   "license": "MIT",
   "repository": "https://github.com/Kizikafuka/f1-25-ai-driver-behaviour",
   "icon": "icon.png",
@@ -25,74 +25,62 @@
   ],
   "options": [
     {
-      "id": "spacing",
+      "id": "intensity",
       "type": "choice",
-      "label": "Close racing: gap to other cars",
-      "description": "The space an AI car leaves to the cars around it, most visible when racing side by side (the game's value is 0.35). Smaller = closer, wheel to wheel. None = no space kept. The same for every car.",
+      "label": "Racing: intensity",
+      "description": "How hard AI drivers race each other: gap to other cars, making room, and how hard they fight for a place (defend, commit to a pass, concede late). Custom = the Custom racing settings.",
       "values": [
         {
-          "value": "0.35",
-          "label": "Stock"
+          "value": "clean",
+          "label": "Clean"
         },
         {
-          "value": "0.25",
-          "label": "Closer"
+          "value": "hard",
+          "label": "Hard"
         },
         {
-          "value": "0.15",
-          "label": "Tight"
+          "value": "wild",
+          "label": "Wild"
         },
         {
-          "value": "0.08",
-          "label": "Very tight"
-        },
-        {
-          "value": "0.04",
-          "label": "Extreme"
-        },
-        {
-          "value": "0",
-          "label": "None (no space kept)"
+          "value": "custom",
+          "label": "Custom"
         }
       ],
-      "default": "0.15",
+      "default": "hard",
       "binds": "db"
     },
     {
-      "id": "alongside",
+      "id": "street",
       "type": "choice",
-      "label": "Close racing: when they make room",
-      "description": "Whether an AI car gives room in a corner when another car is alongside (the game gives room at a third of a car, 0.33). Higher = it gives room later and holds its line.",
+      "label": "Racing: on street circuits",
+      "description": "Monaco, Baku, Singapore, Jeddah, Las Vegas: a hard AI ends battles in the wall. Calm = wide gaps, gives up fights early, leaves room. Except Same, slides are caught at once. Clean / Stock (game) / Same.",
       "values": [
         {
-          "value": "0.33",
-          "label": "Stock"
+          "value": "calm",
+          "label": "Calm"
         },
         {
-          "value": "0.5",
-          "label": "Later"
+          "value": "clean",
+          "label": "Clean"
         },
         {
-          "value": "0.7",
-          "label": "Much later"
+          "value": "stock",
+          "label": "Stock (game)"
         },
         {
-          "value": "0.85",
-          "label": "Very late"
-        },
-        {
-          "value": "0.95",
-          "label": "Almost never"
+          "value": "same",
+          "label": "Same as other tracks"
         }
       ],
-      "default": "0.7",
-      "binds": "db"
+      "default": "calm",
+      "binds": "native"
     },
     {
       "id": "variety",
       "type": "choice",
-      "label": "Close racing: drivers differ",
-      "description": "Gives each driver their own value around \"when they make room\" (up to ±0.06, ±0.12 or ±0.18), plus their own attack distance and commitment to a pass. Fixed per driver. The gap is not changed.",
+      "label": "Racing: drivers differ",
+      "description": "Each driver gets their own style, fixed per driver: a hard driver makes room later, attacks earlier, commits longer and concedes later; a calm one races cleaner. Small / Medium / Big = how far apart.",
       "values": [
         {
           "value": "off",
@@ -118,7 +106,7 @@
       "id": "ai_spins",
       "type": "choice",
       "label": "Slides: AI spins",
-      "description": "One setting for how often AI cars slide and spin: exit mistakes, slide catching, traction control, lift-off, give-up angle and reaction to slides together. Custom = use the Custom spins settings.",
+      "description": "How often AI cars slide and spin: exit mistakes, slide catching, traction control, lift-off, give-up angle, reaction to slides. In a big spin the driver loses the car until it slows. Custom = the Custom spins settings.",
       "values": [
         {
           "value": "stock",
@@ -171,8 +159,138 @@
           "label": "Scales with the hit"
         }
       ],
-      "default": "scaled",
+      "default": "0.4",
       "binds": "native"
+    },
+    {
+      "id": "damaged_driving",
+      "type": "choice",
+      "label": "Damage: speed with a damaged car",
+      "description": "How much a damaged AI car slows down for corners and braking. Pushing = half the game's slowdown, Flat out = a quarter. Both also raise the speed limit with a puncture.",
+      "values": [
+        {
+          "value": "careful",
+          "label": "Careful (game)"
+        },
+        {
+          "value": "pushing",
+          "label": "Pushing"
+        },
+        {
+          "value": "flat_out",
+          "label": "Flat out"
+        }
+      ],
+      "default": "pushing",
+      "binds": "db"
+    },
+    {
+      "id": "retiring",
+      "type": "choice",
+      "label": "Damage: retiring AI cars",
+      "description": "A car with broken suspension: Stock = its AI brakes to a stop on the racing line. Pull off = leaves the line sooner. Limp on = drives and slides on for 5 s (no brake), then pulls off (needs Contact Physics).",
+      "values": [
+        {
+          "value": "stock",
+          "label": "Stock"
+        },
+        {
+          "value": "pull_off",
+          "label": "Pull off sooner"
+        },
+        {
+          "value": "limp",
+          "label": "Limp on, then pull off"
+        }
+      ],
+      "default": "limp",
+      "binds": "db"
+    },
+    {
+      "id": "spacing",
+      "type": "choice",
+      "label": "Custom racing: gap to other cars",
+      "description": "Only with Racing intensity: Custom. The space an AI car leaves to the cars around it (the game: 0.35). Smaller = closer, wheel to wheel. None = no space kept. The same for every car.",
+      "values": [
+        {
+          "value": "0.35",
+          "label": "Stock"
+        },
+        {
+          "value": "0.25",
+          "label": "Closer"
+        },
+        {
+          "value": "0.15",
+          "label": "Tight"
+        },
+        {
+          "value": "0.08",
+          "label": "Very tight"
+        },
+        {
+          "value": "0.04",
+          "label": "Extreme"
+        },
+        {
+          "value": "0",
+          "label": "None (no space kept)"
+        }
+      ],
+      "default": "0.15",
+      "binds": "db"
+    },
+    {
+      "id": "alongside",
+      "type": "choice",
+      "label": "Custom racing: when they make room",
+      "description": "Only with Racing intensity: Custom. When an AI car gives room in a corner with a car alongside (the game: at a third of a car, 0.33). Higher = gives room later, holds its line.",
+      "values": [
+        {
+          "value": "0.33",
+          "label": "Stock"
+        },
+        {
+          "value": "0.5",
+          "label": "Later"
+        },
+        {
+          "value": "0.7",
+          "label": "Much later"
+        },
+        {
+          "value": "0.85",
+          "label": "Very late"
+        },
+        {
+          "value": "0.95",
+          "label": "Almost never"
+        }
+      ],
+      "default": "0.7",
+      "binds": "db"
+    },
+    {
+      "id": "battles",
+      "type": "choice",
+      "label": "Custom racing: battles",
+      "description": "Only with Racing intensity: Custom. How hard AI drivers fight for a place: attack from further back, commit to a pass longer, concede later, leave less room when defending.",
+      "values": [
+        {
+          "value": "stock",
+          "label": "Stock (game)"
+        },
+        {
+          "value": "hard",
+          "label": "Hard"
+        },
+        {
+          "value": "wild",
+          "label": "Wild"
+        }
+      ],
+      "default": "hard",
+      "binds": "db"
     },
     {
       "id": "exit_mistakes",
@@ -200,7 +318,7 @@
       "id": "steer_correction",
       "type": "choice",
       "label": "Custom spins: steering correction",
-      "description": "Only with AI spins: Custom. How hard the AI fights a slide: its steering gains at 75 or 50 %. Weaker = slides are caught later. The AI still turns into corners as fast as in the game.",
+      "description": "Only with AI spins: Custom. How hard the AI fights a slide: its steering gains at 75, 50 or 25 %. Weaker = slides are caught later, smoother driving. 25 % struggles to hold the line on tight tracks like Monaco.",
       "values": [
         {
           "value": "stock",
@@ -213,6 +331,10 @@
         {
           "value": "50",
           "label": "50%"
+        },
+        {
+          "value": "25",
+          "label": "25% (smoothest, not for Monaco)"
         }
       ],
       "default": "75",
@@ -309,28 +431,6 @@
       ],
       "default": "normal",
       "binds": "native"
-    },
-    {
-      "id": "damaged_driving",
-      "type": "choice",
-      "label": "Damage: speed with a damaged car",
-      "description": "How much a damaged AI car slows down for corners and braking. Pushing = half the game's slowdown, Flat out = a quarter. Both also raise the speed limit with a puncture.",
-      "values": [
-        {
-          "value": "careful",
-          "label": "Careful (game)"
-        },
-        {
-          "value": "pushing",
-          "label": "Pushing"
-        },
-        {
-          "value": "flat_out",
-          "label": "Flat out"
-        }
-      ],
-      "default": "pushing",
-      "binds": "db"
     }
   ],
   "operations": {
